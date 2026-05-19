@@ -111,7 +111,7 @@ webhooks.post('/stripe', async (c) => {
       ).bind(invoice.user_id).first<{ business_name: string; email_from_name: string }>();
 
       if (client) {
-        const emailService = new EmailService(c.env.RESEND_API_KEY, c.env.FROM_EMAIL);
+        const emailService = new EmailService(c.env.SEND_EMAIL, c.env.FROM_EMAIL);
         await emailService.sendPaymentReceipt(
           client.email,
           invoice.invoice_number,

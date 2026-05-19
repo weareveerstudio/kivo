@@ -63,56 +63,22 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return data.data as T;
 }
 
+// Authentication is handled by Cloudflare Access at the edge. Requests
+// are same-origin so the Access session cookie is sent automatically;
+// we only need to set the content type.
 function getAuthHeaders(): HeadersInit {
-  const token = localStorage.getItem('auth_token');
   return {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
 
 // Auth API
 export const authApi = {
-  signUp: async (email: string, name: string): Promise<{ message: string }> => {
-    const response = await fetch(`${API_BASE}/auth/signup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, name }),
-    });
-    return handleResponse(response);
-  },
-
-  signIn: async (email: string): Promise<{ message: string }> => {
-    const response = await fetch(`${API_BASE}/auth/signin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
-    return handleResponse(response);
-  },
-
-  verify: async (token: string): Promise<{ user: User; token: string; expires_at: string }> => {
-    const response = await fetch(`${API_BASE}/auth/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
-    });
-    return handleResponse(response);
-  },
-
   me: async (): Promise<{ user: User }> => {
     const response = await fetch(`${API_BASE}/auth/me`, {
       headers: getAuthHeaders(),
     });
     return handleResponse(response);
-  },
-
-  signOut: async (): Promise<void> => {
-    await fetch(`${API_BASE}/auth/signout`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-    });
-    localStorage.removeItem('auth_token');
   },
 };
 
@@ -255,8 +221,7 @@ export const invoicesApi = {
   },
 
   getPdfUrl: (id: string): string => {
-    const token = localStorage.getItem('auth_token');
-    return `${API_BASE}/invoices/${id}/pdf${token ? `?token=${token}` : ''}`;
+    return `${API_BASE}/invoices/${id}/pdf`;
   },
 };
 
@@ -314,11 +279,9 @@ export const settingsApi = {
   uploadLogo: async (file: File): Promise<{ message: string; logo_url: string }> => {
     const formData = new FormData();
     formData.append('logo', file);
-    
-    const token = localStorage.getItem('auth_token');
+
     const response = await fetch(`${API_BASE}/settings/logo`, {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
     });
     return handleResponse(response);

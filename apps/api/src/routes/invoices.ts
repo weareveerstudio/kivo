@@ -432,7 +432,7 @@ invoices.post('/:id/send', async (c) => {
   const publicUrl = `${c.env.FRONTEND_URL}/invoice/${publicToken.token}`;
 
   // Send email
-  const emailService = new EmailService(c.env.RESEND_API_KEY, c.env.FROM_EMAIL);
+  const emailService = new EmailService(c.env.SEND_EMAIL, c.env.FROM_EMAIL);
   await emailService.sendInvoice(
     client.email,
     invoice.invoice_number,

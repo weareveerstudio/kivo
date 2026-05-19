@@ -29,6 +29,13 @@
     }
   ],
   
+  // Cloudflare Email Service binding (replaces Resend)
+  "send_email": [
+    {
+      "name": "SEND_EMAIL"
+    }
+  ],
+
   // Durable Objects for reminder scheduling
   "durable_objects": {
     "bindings": [
@@ -50,7 +57,23 @@
     "FRONTEND_URL": "https://kivo.lauragift.workers.dev",
     "API_URL": "https://kivo.lauragift.workers.dev",
     "FROM_EMAIL": "noreply@thegiftcode.dev",
-    "CF_ACCOUNT_ID": "20d70bbc30c928fa3f30d3669ff13331"
+    "CF_ACCOUNT_ID": "20d70bbc30c928fa3f30d3669ff13331",
+
+    // Cloudflare Access (replaces hand-rolled auth).
+    // CF_ACCESS_TEAM_NAME is the team subdomain (the "<name>" in
+    // https://<name>.cloudflareaccess.com). CF_ACCESS_AUD is the
+    // Application Audience (AUD) tag of the self-hosted Access app
+    // protecting this Worker.
+    //
+    // The Access application must be configured to bypass the public
+    // paths so unauthenticated invoice recipients and Stripe webhooks
+    // still work:
+    //   - /api/public/*
+    //   - /api/webhooks/*
+    //   - /invoice/*
+    //   - /health
+    "CF_ACCESS_TEAM_NAME": "your-team-name",
+    "CF_ACCESS_AUD": "your-access-application-aud-tag"
   },
   
   // Migrations for Durable Objects

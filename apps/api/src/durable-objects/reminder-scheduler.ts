@@ -251,25 +251,18 @@ export class ReminderScheduler implements DurableObject {
 
       const publicUrl = `${this.env.FRONTEND_URL}/invoice/${publicToken.token}`;
 
-      // Send email via Resend
-      const fromEmail = this.env.FROM_EMAIL;
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.env.RESEND_API_KEY}`,
+      // Send email via Cloudflare Email Service binding
+      await this.env.SEND_EMAIL.send({
+        from: {
+          email: this.env.FROM_EMAIL,
+          ...(settings?.email_from_name ? { name: settings.email_from_name } : {}),
         },
-        body: JSON.stringify({
-          from: settings?.email_from_name
-            ? `${settings.email_from_name} <${fromEmail}>`
-            : fromEmail,
-          to: invoice.client_email,
-          subject: this.getReminderSubject(invoice.invoice_number, reminderType),
-          html: this.getReminderHTML(invoice, settings, publicUrl, reminderType),
-        }),
+        to: [{ email: invoice.client_email }],
+        subject: this.getReminderSubject(invoice.invoice_number, reminderType),
+        html: this.getReminderHTML(invoice, settings, publicUrl, reminderType),
       });
 
-      return response.ok;
+      return true;
     } catch (error) {
       console.error('Failed to send reminder:', error);
       return false;

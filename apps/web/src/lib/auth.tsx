@@ -6,10 +6,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signIn: (email: string) => Promise<void>;
-  signUp: (email: string, name: string) => Promise<void>;
-  verify: (token: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: () => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -20,18 +17,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const token = localStorage.getItem('auth_token');
-    if (!token) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const { user } = await authApi.me();
       setUser(user);
     } catch {
-      localStorage.removeItem('auth_token');
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -42,24 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
-  const signIn = async (email: string) => {
-    await authApi.signIn(email);
-  };
-
-  const signUp = async (email: string, name: string) => {
-    await authApi.signUp(email, name);
-  };
-
-  const verify = async (token: string) => {
-    const result = await authApi.verify(token);
-    localStorage.setItem('auth_token', result.token);
-    setUser(result.user);
-  };
-
-  const signOut = async () => {
-    await authApi.signOut();
+  // Authentication is handled by Cloudflare Access at the edge. Signing
+  // out clears the Access session via its logout endpoint.
+  const signOut = () => {
     setUser(null);
-    window.location.href = '/';
+    window.location.href = '/cdn-cgi/access/logout';
   };
 
   return (
@@ -68,9 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isLoading,
         isAuthenticated: !!user,
-        signIn,
-        signUp,
-        verify,
         signOut,
         refreshUser,
       }}

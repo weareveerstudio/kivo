@@ -6,12 +6,12 @@ Modern invoicing for freelancers and independent creators. Built on the Cloudfla
 
 ## Features
 
-- **Authentication**: Email magic link authentication (passwordless)
+- **Authentication**: Cloudflare Access (Zero Trust) with auto-provisioned accounts
 - **Multi-tenant**: Each user only sees their own data
 - **Clients**: Create, edit, archive clients with full contact details
 - **Invoices**: Full invoice lifecycle - draft, send, track, and get paid
 - **PDF Generation**: Real PDF invoices via Cloudflare Browser Rendering API, stored in R2
-- **Email Notifications**: Invoice delivery, reminders, payment receipts via Resend
+- **Email Notifications**: Invoice delivery, reminders, payment receipts via Cloudflare Email Service
 - **Payments**: Stripe Checkout integration with webhook handling
 - **Reminders**: Automatic payment reminders using Durable Objects
 - **Dashboard**: KPIs and analytics at a glance
@@ -61,7 +61,7 @@ This unified deployment provides:
 - react-hook-form
 
 **Email + Payments**
-- Resend for transactional email
+- Cloudflare Email Service for transactional email
 - Stripe for payments
 
 ## Setup Instructions
@@ -72,7 +72,7 @@ This unified deployment provides:
 - Wrangler CLI (`npm install -g wrangler`)
 - Cloudflare account
 - Stripe account
-- Resend account
+- Cloudflare Access (Zero Trust) configured for your account
 
 ### 1. Clone and Install
 
@@ -105,13 +105,14 @@ Set secrets using Wrangler:
 ```bash
 cd apps/api
 
-# JWT secret for auth tokens
-wrangler secret put JWT_SECRET
-# (Enter a secure random string)
+# Authentication uses Cloudflare Access (no JWT secret needed).
+# Create a self-hosted Access application protecting this Worker and
+# set CF_ACCESS_TEAM_NAME and CF_ACCESS_AUD in wrangler.jsonc. Configure
+# the Access app to bypass /api/public/*, /api/webhooks/*, /invoice/*
+# and /health so public invoice links and Stripe webhooks keep working.
 
-# Resend API key for email
-wrangler secret put RESEND_API_KEY
-# (Get from https://resend.com/api-keys)
+# Email uses the Cloudflare Email Service binding (SEND_EMAIL in
+# wrangler.jsonc) — no API key required.
 
 # Stripe secret key
 wrangler secret put STRIPE_SECRET_KEY
@@ -207,8 +208,9 @@ Your app will be available at: `https://kivo.<your-subdomain>.workers.dev`
 
 | Variable | Description |
 |----------|-------------|
-| `JWT_SECRET` | Secret for signing JWT tokens |
-| `RESEND_API_KEY` | Resend API key for sending emails |
+| `CF_ACCESS_TEAM_NAME` | Cloudflare Access team name (the `<name>` in `<name>.cloudflareaccess.com`) |
+| `CF_ACCESS_AUD` | Cloudflare Access application Audience (AUD) tag |
+| `SEND_EMAIL` | Cloudflare Email Service binding (configured in `wrangler.jsonc`, not a secret) |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `CF_ACCOUNT_ID` | Cloudflare account ID (for Browser Rendering API) |
@@ -222,15 +224,14 @@ The frontend proxies API requests to `/api` in development. In production, both 
 
 ## Demo Flow
 
-1. **Sign Up**: Enter your email to receive a magic link
-2. **Verify**: Click the link in your email to authenticate
-3. **Settings**: Configure your business profile and defaults
-4. **Create Client**: Add your first client with contact details
-5. **Create Invoice**: Generate an invoice with line items
-6. **Send Invoice**: Send via email to your client
-7. **Client View**: Client opens the public link, views invoice
-8. **Payment**: Client pays via Stripe Checkout
-9. **Confirmation**: Both parties receive email confirmations
+1. **Sign In**: Authenticate through Cloudflare Access; your Kivo account is provisioned automatically on first sign-in
+2. **Settings**: Configure your business profile and defaults
+3. **Create Client**: Add your first client with contact details
+4. **Create Invoice**: Generate an invoice with line items
+5. **Send Invoice**: Send via email to your client
+6. **Client View**: Client opens the public link, views invoice
+7. **Payment**: Client pays via Stripe Checkout
+8. **Confirmation**: Both parties receive email confirmations
 
 ## Testing
 

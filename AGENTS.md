@@ -246,7 +246,8 @@ const result = await c.env.DB.prepare(
 
 ## Architecture Notes
 
-- **Authentication**: Magic link email authentication with JWT tokens
+- **Authentication**: Cloudflare Access (Zero Trust) verified at the edge; the API maps the Access identity to a Kivo user and auto-provisions on first sign-in (`apps/api/src/middleware/auth.ts`)
+- **Email**: Cloudflare Email Service via the `SEND_EMAIL` Worker binding (`apps/api/src/services/email.ts`)
 - **Database**: Cloudflare D1 (SQLite)
 - **Storage**: Cloudflare R2 for PDFs and logos
 - **Background Jobs**: Durable Objects for reminder scheduling
