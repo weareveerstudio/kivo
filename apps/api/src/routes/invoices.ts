@@ -302,6 +302,15 @@ invoices.patch('/:id', async (c) => {
   const values: any[] = [now];
 
   if (data.client_id !== undefined) {
+    // IDOR guard: reject reassigning the invoice to a client owned by
+    // another user (would otherwise leak that client's PII via the
+    // public invoice page / PDF).
+    const ownedClient = await c.env.DB.prepare(
+      'SELECT id FROM clients WHERE id = ? AND user_id = ? AND archived = 0'
+    ).bind(data.client_id, userId).first();
+    if (!ownedClient) {
+      throw new NotFoundError('Client');
+    }
     fields.push('client_id = ?');
     values.push(data.client_id);
   }
