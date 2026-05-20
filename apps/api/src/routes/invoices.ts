@@ -266,9 +266,44 @@ invoices.patch('/:id', async (c) => {
   const data = result.data;
   const now = new Date().toISOString();
 
-  // If updating items, recalculate totals
-  if (data.items && existingInvoice.status !== 'draft') {
-    throw new ValidationError('Cannot modify items on a non-draft invoice');
+  // Once an invoice leaves draft, freeze every field that affects the
+  // amount owed or the recipient. This blocks post-send tampering
+  // (e.g. lowering the total after a buyer started checkout, or
+  // swapping client_id to redirect the next reminder).
+  const LOCKED_AFTER_DRAFT = [
+    'items',
+    'client_id',
+    'invoice_number',
+    'issue_date',
+    'due_date',
+    'currency',
+    'discount_type',
+    'discount_value',
+  ] as const;
+
+  if (existingInvoice.status !== 'draft') {
+    for (const field of LOCKED_AFTER_DRAFT) {
+      if (data[field] !== undefined) {
+        throw new ValidationError(
+          `Cannot modify ${field} on a ${existingInvoice.status} invoice`
+        );
+      }
+    }
+  }
+
+  // Status is system-managed. The only transition a client may request
+  // via PATCH is voiding an open invoice; everything else (sent /
+  // viewed / paid / overdue) is driven by send, public view, the
+  // Stripe webhook, or the cron job.
+  if (data.status !== undefined && data.status !== existingInvoice.status) {
+    const isVoiding =
+      data.status === 'void' &&
+      ['draft', 'sent', 'viewed', 'overdue'].includes(existingInvoice.status);
+    if (!isVoiding) {
+      throw new ValidationError(
+        `Cannot transition invoice from ${existingInvoice.status} to ${data.status}`
+      );
+    }
   }
 
   let totals;
