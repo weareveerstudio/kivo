@@ -2,7 +2,7 @@ import { ExternalServiceError } from '../utils/errors';
 import { createLogger } from '../utils/logger';
 import type { SendEmailBinding } from '../types';
 import type { Currency } from '@kivo/shared';
-import { formatCurrency } from '@kivo/shared';
+import { formatCurrency, escapeHtml } from '@kivo/shared';
 
 interface EmailOptions {
   to: string;
@@ -51,6 +51,8 @@ export class EmailService {
     publicUrl: string,
     fromName?: string
   ): Promise<void> {
+    const safeBusiness = escapeHtml(businessName || 'Kivo');
+    const safeNumber = escapeHtml(invoiceNumber);
     await this.send({
       to,
       fromName,
@@ -64,11 +66,11 @@ export class EmailService {
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${businessName || 'Kivo'}</h1>
+            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${safeBusiness}</h1>
           </div>
-          
+
           <div style="background: #f9fafb; border-radius: 8px; padding: 30px; margin-bottom: 20px;">
-            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 15px 0;">Invoice ${invoiceNumber}</h2>
+            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 15px 0;">Invoice ${safeNumber}</h2>
             
             <div style="background: white; border-radius: 6px; padding: 20px; margin-bottom: 20px;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
@@ -114,6 +116,8 @@ export class EmailService {
       after_due: 'This invoice is now overdue. Please arrange payment at your earliest convenience.',
     };
 
+    const safeBusiness = escapeHtml(businessName || 'Kivo');
+    const safeNumber = escapeHtml(invoiceNumber);
     await this.send({
       to,
       fromName,
@@ -127,11 +131,11 @@ export class EmailService {
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${businessName || 'Kivo'}</h1>
+            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${safeBusiness}</h1>
           </div>
-          
+
           <div style="background: ${reminderType === 'after_due' ? '#fef2f2' : '#f9fafb'}; border-radius: 8px; padding: 30px; margin-bottom: 20px;">
-            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 15px 0;">Invoice ${invoiceNumber}</h2>
+            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 15px 0;">Invoice ${safeNumber}</h2>
             <p style="color: #6b7280; margin: 0 0 20px 0;">${messages[reminderType]}</p>
             
             <div style="background: white; border-radius: 6px; padding: 20px; margin-bottom: 20px;">
@@ -164,6 +168,8 @@ export class EmailService {
     paidAt: string,
     fromName?: string
   ): Promise<void> {
+    const safeBusiness = escapeHtml(businessName || 'Kivo');
+    const safeNumber = escapeHtml(invoiceNumber);
     await this.send({
       to,
       fromName,
@@ -177,21 +183,21 @@ export class EmailService {
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${businessName || 'Kivo'}</h1>
+            <h1 style="color: #1a1a1a; font-size: 24px; font-weight: 600; margin: 0;">${safeBusiness}</h1>
           </div>
-          
+
           <div style="background: #f0fdf4; border-radius: 8px; padding: 30px; margin-bottom: 20px;">
             <div style="text-align: center; margin-bottom: 20px;">
               <div style="background: #22c55e; color: white; width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 24px;">✓</div>
             </div>
-            
+
             <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 15px 0; text-align: center;">Payment Received</h2>
             <p style="color: #6b7280; margin: 0 0 20px 0; text-align: center;">Thank you for your payment.</p>
-            
+
             <div style="background: white; border-radius: 6px; padding: 20px;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
                 <span style="color: #6b7280;">Invoice</span>
-                <span style="color: #1a1a1a;">${invoiceNumber}</span>
+                <span style="color: #1a1a1a;">${safeNumber}</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
                 <span style="color: #6b7280;">Amount Paid</span>
