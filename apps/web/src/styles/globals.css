@@ -3,45 +3,57 @@
 @tailwind utilities;
 
 /*
- * Kivo Design System - Editorial Black & White + Rose
- * 
- * Aesthetic: Magazine-quality, sophisticated, premium
- * Typography: Instrument Serif (display) + Geist (body)
- * Colors: Black & white base with rose accent #E11D48
+ * VEER Studio · Bill — palette + typography brand alignment
+ *
+ * Lightweight pass: app surfaces stay neutral (forms/tables need it),
+ * but the brand accent is VEER Hollowing Pink, the display face is
+ * Fraunces, and JetBrains Mono is reserved for eyebrows / nav / meta.
+ * The full plate-printed marketing layout described in DESIGN.md
+ * lives on veer.studio, not on the dashboard.
  */
 
 @layer base {
   :root {
-    /* Kivo Light Theme - Black & White + Rose Accent */
-    --background: 0 0% 100%;              /* Pure white */
-    --foreground: 0 0% 9%;                /* Near black for text */
-    
-    --card: 0 0% 100%;                    /* White cards */
-    --card-foreground: 0 0% 9%;
-    
+    /* VEER palette — raw values for direct reference */
+    --veer-ink: #010101;        /* Binary Black */
+    --veer-paper: #f6f3eb;      /* warm cream */
+    --veer-char: #2d3225;       /* Terminal Black */
+    --veer-curb: #555f59;       /* Curbicle */
+    --veer-pink: #e5285a;       /* Hollowing Pink — primary accent */
+    --veer-orange: #f78b0e;     /* Atomic Orange */
+    --veer-yellow: #f8ca10;     /* Under the Sun */
+    --veer-green: #a2e241;      /* Poisonous Potion */
+
+    /* shadcn tokens, retuned around Binary Black ink + Hollowing Pink */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 4%;                /* Binary Black */
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 4%;
+
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    
-    --primary:  160 84% 39%;               /* Rose #E11D48 */
+    --popover-foreground: 0 0% 4%;
+
+    --primary: 344 78% 53%;               /* Hollowing Pink #E5285A */
     --primary-foreground: 0 0% 100%;
-    
-    --secondary: 0 0% 96%;                /* Light gray */
-    --secondary-foreground: 0 0% 9%;
-    
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;         /* Medium gray */
-    
-    --accent:  160 84% 39%;                /* Rose #E11D48 */
+
+    --secondary: 42 33% 94%;              /* cream tint */
+    --secondary-foreground: 0 0% 4%;
+
+    --muted: 42 33% 94%;
+    --muted-foreground: 130 5% 34%;       /* Curbicle */
+
+    --accent: 344 78% 53%;
     --accent-foreground: 0 0% 100%;
-    
-    --destructive: 0 84% 60%;             /* Red */
+
+    --destructive: 344 78% 53%;
     --destructive-foreground: 0 0% 100%;
-    
-    --border: 0 0% 90%;                   /* Light border */
-    --input: 0 0% 90%;
-    --ring:  160 84% 39%;                  /* Rose ring for focus */
-    
-    --radius: 0.75rem;
+
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
+    --ring: 344 78% 53%;
+
+    --radius: 0.5rem;
 
     /* Status Colors */
     --status-draft: 0 0% 45%;
@@ -82,7 +94,6 @@
     letter-spacing: -0.011em;
   }
 
-  /* Typography */
   h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
     letter-spacing: -0.025em;
@@ -92,10 +103,19 @@
     letter-spacing: -0.035em;
   }
 
-  /* Serif headlines for editorial feel */
+  /* Fraunces is the VEER display face (optical-sized variable).
+     SOFT 30 / WONK 0 per DESIGN.md — architectural, not playful. */
   .font-serif {
-    font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
     font-weight: 400;
+    font-variation-settings: 'SOFT' 30, 'WONK' 0;
+    letter-spacing: -0.02em;
+  }
+
+  /* JetBrains Mono for eyebrows, section numbers, nav, footer meta. */
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 500;
   }
 }
 

@@ -7,8 +7,13 @@ import { ThemeProvider } from '@/lib/theme';
 import { Toaster } from '@/components/ui/toaster';
 import { router } from './router';
 
-// Fontsource fonts - Editorial typography
-import '@fontsource/instrument-serif/400.css';
+// Fontsource fonts — VEER Studio: Fraunces (display) + JetBrains Mono
+// (eyebrows / meta) + Geist Sans (body, kept for utility surfaces).
+import '@fontsource/fraunces/400.css';
+import '@fontsource/fraunces/500.css';
+import '@fontsource/fraunces/600.css';
+import '@fontsource/fraunces/700.css';
+import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/geist-sans/400.css';
 import '@fontsource/geist-sans/500.css';
 import '@fontsource/geist-sans/600.css';
