@@ -46,10 +46,28 @@ async function provisionUser(env: Env, email: string): Promise<User> {
  * Authenticate the request via Cloudflare Access, then map the verified
  * Access identity to a Kivo user (provisioning one if needed).
  */
+// Reject deploys that left placeholder Access config in place. Without
+// a non-empty AUD the @hono/cloudflare-access library skips audience
+// validation, so any valid Access JWT from the same team — including
+// from a different Access application in the same Cloudflare org —
+// would be accepted. Fail closed.
+function assertAccessConfig(env: Env): void {
+  const team = env.CF_ACCESS_TEAM_NAME;
+  const aud = env.CF_ACCESS_AUD;
+
+  if (!team || team === 'your-team-name') {
+    throw new AuthenticationError('Cloudflare Access team name is not configured');
+  }
+  if (!aud || aud === 'your-access-application-aud-tag') {
+    throw new AuthenticationError('Cloudflare Access AUD is not configured');
+  }
+}
+
 export const authMiddleware = createMiddleware<{
   Bindings: Env;
   Variables: Variables;
 }>(async (c, next) => {
+  assertAccessConfig(c.env);
   const access = cloudflareAccess(c.env.CF_ACCESS_TEAM_NAME, c.env.CF_ACCESS_AUD);
 
   return access(c, async () => {

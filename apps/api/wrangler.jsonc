@@ -54,8 +54,8 @@
   // Environment variables (set via wrangler secret)
   "vars": {
     "ENVIRONMENT": "production",
-    "FRONTEND_URL": "https://kivo.lauragift.workers.dev",
-    "API_URL": "https://kivo.lauragift.workers.dev",
+    "FRONTEND_URL": "https://bill.veer.studio",
+    "API_URL": "https://bill.veer.studio",
     "FROM_EMAIL": "noreply@thegiftcode.dev",
     "CF_ACCOUNT_ID": "20d70bbc30c928fa3f30d3669ff13331",
 
@@ -63,7 +63,8 @@
     // CF_ACCESS_TEAM_NAME is the team subdomain (the "<name>" in
     // https://<name>.cloudflareaccess.com). CF_ACCESS_AUD is the
     // Application Audience (AUD) tag of the self-hosted Access app
-    // protecting this Worker.
+    // protecting this Worker and MUST be set as a wrangler secret —
+    // without it the middleware fails closed.
     //
     // The Access application must be configured to bypass the public
     // paths so unauthenticated invoice recipients and Stripe webhooks
@@ -72,8 +73,7 @@
     //   - /api/webhooks/*
     //   - /invoice/*
     //   - /health
-    "CF_ACCESS_TEAM_NAME": "your-team-name",
-    "CF_ACCESS_AUD": "your-access-application-aud-tag"
+    "CF_ACCESS_TEAM_NAME": "veerstudio"
   },
   
   // Migrations for Durable Objects
