@@ -173,13 +173,13 @@ function Header() {
             <GitHubIcon className="h-4 w-4" />
           </a>
           <Link 
-            to="/auth/signin"
+            to="/dashboard"
             className="hidden sm:inline-flex px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             Sign in
           </Link>
           <Button size="sm" className="rounded-full px-4 bg-foreground text-background hover:bg-foreground/90" asChild>
-            <Link to="/auth/signup">Try free</Link>
+            <Link to="/dashboard">Try free</Link>
           </Button>
         </div>
       </div>
@@ -282,7 +282,7 @@ function HeroSection({ onViewDemo }: { onViewDemo: () => void }) {
             {/* CTA buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <Button size="lg" className="rounded-full px-8 bg-foreground text-background hover:bg-foreground/90" asChild>
-                <Link to="/auth/signup">
+                <Link to="/dashboard">
                   Get started free
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
@@ -610,7 +610,7 @@ function CTASection({ onViewDemo }: { onViewDemo: () => void }) {
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
               <Button size="lg" className="rounded-full px-8 bg-foreground text-background hover:bg-foreground/90" asChild>
-                <Link to="/auth/signup">
+                <Link to="/dashboard">
                   Get started free
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>

@@ -13,6 +13,18 @@ const publicRoutes = new Hono<{ Bindings: Env; Variables: Variables }>();
 // Apply rate limiting
 publicRoutes.use('/*', publicInvoiceRateLimiter);
 
+async function resolvePublicToken(db: D1Database, token: string): Promise<string> {
+  const row = await db
+    .prepare('SELECT invoice_id FROM invoice_public_tokens WHERE token = ?')
+    .bind(token)
+    .first<{ invoice_id: string }>();
+
+  if (!row) {
+    throw new NotFoundError('Invoice');
+  }
+  return row.invoice_id;
+}
+
 /**
  * View public invoice
  */
@@ -20,18 +32,11 @@ publicRoutes.get('/invoice/:token', async (c) => {
   const requestId = c.get('requestId');
   const token = c.req.param('token');
 
-  // Find invoice by public token
-  const tokenRecord = await c.env.DB.prepare(
-    'SELECT invoice_id FROM invoice_public_tokens WHERE token = ?'
-  ).bind(token).first<{ invoice_id: string }>();
-
-  if (!tokenRecord) {
-    throw new NotFoundError('Invoice');
-  }
+  const invoiceId = await resolvePublicToken(c.env.DB, token);
 
   const invoice = await c.env.DB.prepare(
     'SELECT * FROM invoices WHERE id = ?'
-  ).bind(tokenRecord.invoice_id).first<Invoice>();
+  ).bind(invoiceId).first<Invoice>();
 
   if (!invoice) {
     throw new NotFoundError('Invoice');
@@ -117,25 +122,18 @@ publicRoutes.get('/invoice/:token', async (c) => {
 publicRoutes.get('/invoice/:token/pdf', async (c) => {
   const token = c.req.param('token');
 
-  // Find invoice by public token
-  const tokenRecord = await c.env.DB.prepare(
-    'SELECT invoice_id FROM invoice_public_tokens WHERE token = ?'
-  ).bind(token).first<{ invoice_id: string }>();
-
-  if (!tokenRecord) {
-    throw new NotFoundError('Invoice');
-  }
+  const invoiceId = await resolvePublicToken(c.env.DB, token);
 
   const invoice = await c.env.DB.prepare(
     'SELECT user_id, invoice_number, pdf_generated_at FROM invoices WHERE id = ?'
-  ).bind(tokenRecord.invoice_id).first<{ user_id: string; invoice_number: string; pdf_generated_at: string | null }>();
+  ).bind(invoiceId).first<{ user_id: string; invoice_number: string; pdf_generated_at: string | null }>();
 
   if (!invoice || !invoice.pdf_generated_at) {
     throw new NotFoundError('PDF');
   }
 
   const pdfService = new PDFService(c.env.STORAGE, c.env.CF_ACCOUNT_ID, c.env.CF_API_TOKEN);
-  const pdf = await pdfService.getPDF(invoice.user_id, tokenRecord.invoice_id, invoice.invoice_number);
+  const pdf = await pdfService.getPDF(invoice.user_id, invoiceId, invoice.invoice_number);
 
   if (!pdf) {
     throw new NotFoundError('PDF');
@@ -156,18 +154,11 @@ publicRoutes.post('/invoice/:token/pay', async (c) => {
   const requestId = c.get('requestId');
   const token = c.req.param('token');
 
-  // Find invoice by public token
-  const tokenRecord = await c.env.DB.prepare(
-    'SELECT invoice_id FROM invoice_public_tokens WHERE token = ?'
-  ).bind(token).first<{ invoice_id: string }>();
-
-  if (!tokenRecord) {
-    throw new NotFoundError('Invoice');
-  }
+  const invoiceId = await resolvePublicToken(c.env.DB, token);
 
   const invoice = await c.env.DB.prepare(
     'SELECT * FROM invoices WHERE id = ?'
-  ).bind(tokenRecord.invoice_id).first<Invoice>();
+  ).bind(invoiceId).first<Invoice>();
 
   if (!invoice) {
     throw new NotFoundError('Invoice');

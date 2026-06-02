@@ -266,7 +266,10 @@ invoices.patch('/:id', async (c) => {
   const data = result.data;
   const now = new Date().toISOString();
 
-  // If updating items, recalculate totals
+  // Items still can't be re-priced after the invoice is sent — that
+  // would silently desync invoice.total from the per-line amounts.
+  // Everything else (status, dates, notes, even client_id) stays
+  // editable so the studio can correct typos and mark paid by hand.
   if (data.items && existingInvoice.status !== 'draft') {
     throw new ValidationError('Cannot modify items on a non-draft invoice');
   }
@@ -302,6 +305,15 @@ invoices.patch('/:id', async (c) => {
   const values: any[] = [now];
 
   if (data.client_id !== undefined) {
+    // IDOR guard: reject reassigning the invoice to a client owned by
+    // another user (would otherwise leak that client's PII via the
+    // public invoice page / PDF).
+    const ownedClient = await c.env.DB.prepare(
+      'SELECT id FROM clients WHERE id = ? AND user_id = ? AND archived = 0'
+    ).bind(data.client_id, userId).first();
+    if (!ownedClient) {
+      throw new NotFoundError('Client');
+    }
     fields.push('client_id = ?');
     values.push(data.client_id);
   }
@@ -432,7 +444,7 @@ invoices.post('/:id/send', async (c) => {
   const publicUrl = `${c.env.FRONTEND_URL}/invoice/${publicToken.token}`;
 
   // Send email
-  const emailService = new EmailService(c.env.RESEND_API_KEY, c.env.FROM_EMAIL);
+  const emailService = new EmailService(c.env.SEND_EMAIL, c.env.FROM_EMAIL);
   await emailService.sendInvoice(
     client.email,
     invoice.invoice_number,
@@ -481,6 +493,87 @@ invoices.post('/:id/send', async (c) => {
     },
     requestId,
   });
+});
+
+/**
+ * Mark an invoice as paid manually (bank transfer, cash, Wise, etc.)
+ * Stripe-paid invoices flip via the webhook; this is the human path.
+ */
+invoices.post('/:id/mark-paid', async (c) => {
+  const userId = c.get('userId')!;
+  const requestId = c.get('requestId');
+  const invoiceId = c.req.param('id');
+
+  const invoice = await c.env.DB.prepare(
+    'SELECT id, user_id, status, total, currency FROM invoices WHERE id = ? AND user_id = ?'
+  ).bind(invoiceId, userId).first<{
+    id: string;
+    user_id: string;
+    status: string;
+    total: number;
+    currency: string;
+  }>();
+
+  if (!invoice) {
+    throw new NotFoundError('Invoice');
+  }
+
+  if (invoice.status === 'paid') {
+    throw new ValidationError('Invoice is already paid');
+  }
+  if (invoice.status === 'void') {
+    throw new ValidationError('Cannot mark a void invoice as paid');
+  }
+  if (invoice.status === 'draft') {
+    throw new ValidationError('Send the invoice before marking it paid');
+  }
+
+  // Optional body — every field is optional. Defaults to "manual" today.
+  let body: { method?: string; notes?: string; paid_at?: string } = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    // empty body is fine
+  }
+  const method = body.method?.slice(0, 50) || 'manual';
+  const notes = body.notes?.slice(0, 500);
+  const paidAt = body.paid_at || new Date().toISOString();
+  const now = new Date().toISOString();
+
+  // Conditional UPDATE — if a Stripe webhook lands at the same moment
+  // and wins the race, we just no-op and report success.
+  const transition = await c.env.DB.prepare(
+    `UPDATE invoices SET status = 'paid', updated_at = ?
+     WHERE id = ? AND status NOT IN ('paid', 'void')`
+  ).bind(now, invoiceId).run();
+
+  if (transition.meta.changes > 0) {
+    await c.env.DB.prepare(
+      `INSERT INTO payments (id, invoice_id, amount, currency, status, paid_at, created_at)
+       VALUES (?, ?, ?, ?, 'succeeded', ?, ?)`
+    ).bind(generateUUID(), invoiceId, invoice.total, invoice.currency, paidAt, now).run();
+
+    await c.env.DB.prepare(
+      `INSERT INTO invoice_events (id, invoice_id, event_type, metadata, created_at)
+       VALUES (?, ?, 'paid', ?, ?)`
+    ).bind(
+      generateUUID(),
+      invoiceId,
+      JSON.stringify({ method, notes, manual: true }),
+      now
+    ).run();
+
+    // Stop the reminder cadence.
+    const reminderDOId = c.env.REMINDER_SCHEDULER.idFromName(invoice.user_id);
+    const reminderDO = c.env.REMINDER_SCHEDULER.get(reminderDOId);
+    await reminderDO.fetch('http://internal/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ invoice_id: invoiceId }),
+    });
+  }
+
+  const updated = await getInvoiceWithDetails(c.env.DB, invoiceId);
+  return c.json({ data: updated, requestId });
 });
 
 /**

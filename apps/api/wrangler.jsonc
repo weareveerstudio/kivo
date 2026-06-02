@@ -1,9 +1,9 @@
 {
-  "name": "kivo",
+  "name": "bill-veer",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-12",
   "compatibility_flags": ["nodejs_compat"],
-  
+
   // Static assets (web frontend)
   "assets": {
     "directory": "../web/dist",
@@ -11,24 +11,34 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/health"]
   },
-  
-  // D1 Database
+
+  // D1 Database — create with:
+  //   wrangler d1 create bill-veer-db
+  // then paste the new database_id here.
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "kivo-db",
-      "database_id": "c37a2427-9210-46f6-b2aa-293f0629947b"
+      "database_name": "bill-veer-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_ID"
     }
   ],
-  
-  // R2 Bucket for PDF storage
+
+  // R2 Bucket for PDF storage — create with:
+  //   wrangler r2 bucket create bill-veer-storage
   "r2_buckets": [
     {
       "binding": "STORAGE",
-      "bucket_name": "kivo-storage"
+      "bucket_name": "bill-veer-storage"
     }
   ],
   
+  // Cloudflare Email Service binding (replaces Resend)
+  "send_email": [
+    {
+      "name": "SEND_EMAIL"
+    }
+  ],
+
   // Durable Objects for reminder scheduling
   "durable_objects": {
     "bindings": [
@@ -47,10 +57,29 @@
   // Environment variables (set via wrangler secret)
   "vars": {
     "ENVIRONMENT": "production",
-    "FRONTEND_URL": "https://kivo.lauragift.workers.dev",
-    "API_URL": "https://kivo.lauragift.workers.dev",
-    "FROM_EMAIL": "noreply@thegiftcode.dev",
-    "CF_ACCOUNT_ID": "20d70bbc30c928fa3f30d3669ff13331"
+    "FRONTEND_URL": "https://bill.veer.studio",
+    "API_URL": "https://bill.veer.studio",
+    // Must be on a domain verified in Cloudflare Email Service.
+    "FROM_EMAIL": "noreply@veer.studio",
+    // Browser Rendering account — replace with the VEER Studio
+    // Cloudflare account ID.
+    "CF_ACCOUNT_ID": "REPLACE_WITH_YOUR_CF_ACCOUNT_ID",
+
+    // Cloudflare Access (replaces hand-rolled auth).
+    // CF_ACCESS_TEAM_NAME is the team subdomain (the "<name>" in
+    // https://<name>.cloudflareaccess.com). CF_ACCESS_AUD is the
+    // Application Audience (AUD) tag of the self-hosted Access app
+    // protecting this Worker and MUST be set as a wrangler secret —
+    // without it the middleware fails closed.
+    //
+    // The Access application must be configured to bypass the public
+    // paths so unauthenticated invoice recipients and Stripe webhooks
+    // still work:
+    //   - /api/public/*
+    //   - /api/webhooks/*
+    //   - /invoice/*
+    //   - /health
+    "CF_ACCESS_TEAM_NAME": "veerstudio"
   },
   
   // Migrations for Durable Objects

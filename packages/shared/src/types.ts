@@ -18,9 +18,6 @@ import {
   invoiceFilterSchema,
   reminderSchema,
   apiErrorSchema,
-  signUpSchema,
-  signInSchema,
-  verifyMagicLinkSchema,
   createInvoiceItemSchema,
 } from './schemas';
 import {
@@ -59,10 +56,6 @@ export type InvoiceFilter = z.infer<typeof invoiceFilterSchema>;
 export type Reminder = z.infer<typeof reminderSchema>;
 
 export type ApiError = z.infer<typeof apiErrorSchema>;
-
-export type SignUp = z.infer<typeof signUpSchema>;
-export type SignIn = z.infer<typeof signInSchema>;
-export type VerifyMagicLink = z.infer<typeof verifyMagicLinkSchema>;
 
 // ============ Enum Types ============
 

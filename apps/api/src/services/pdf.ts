@@ -1,5 +1,11 @@
 import type { InvoiceWithClient, Settings } from '@kivo/shared';
-import { formatCurrency, formatDateForTimezone } from '@kivo/shared';
+import { formatCurrency, formatDateForTimezone, escapeHtml } from '@kivo/shared';
+
+// User-controlled multi-line text fields: escape, then convert
+// newlines to <br>. Plain escapeHtml() collapses them in the layout.
+function escapeMultiline(value: string | null | undefined): string {
+  return escapeHtml(value).replace(/\n/g, '<br>');
+}
 
 // PDF generation using Cloudflare Browser Rendering API
 // Falls back to HTML if the API is unavailable
@@ -297,12 +303,12 @@ export class PDFService {
 <body>
   <div class="header">
     <div class="logo-section">
-      <h1>${settings.business_name || 'Kivo'}</h1>
-      ${settings.business_email ? `<p>${settings.business_email}</p>` : ''}
-      ${settings.business_address ? `<p>${settings.business_address.replace(/\n/g, '<br>')}</p>` : ''}
+      <h1>${escapeHtml(settings.business_name || 'Kivo')}</h1>
+      ${settings.business_email ? `<p>${escapeHtml(settings.business_email)}</p>` : ''}
+      ${settings.business_address ? `<p>${escapeMultiline(settings.business_address)}</p>` : ''}
     </div>
     <div class="invoice-info">
-      <div class="invoice-number">${invoice.invoice_number}</div>
+      <div class="invoice-number">${escapeHtml(invoice.invoice_number)}</div>
       <div class="invoice-dates">
         <span>Issue Date: ${formatDateForTimezone(invoice.issue_date, timezone)}</span>
         <span>Due Date: ${formatDateForTimezone(invoice.due_date, timezone)}</span>
@@ -312,27 +318,27 @@ export class PDFService {
       </div>
     </div>
   </div>
-  
+
   <div class="parties">
     <div class="party">
       <div class="party-label">From</div>
-      <div class="party-name">${settings.business_name || 'Your Business'}</div>
+      <div class="party-name">${escapeHtml(settings.business_name || 'Your Business')}</div>
       <div class="party-details">
-        ${settings.business_email || ''}<br>
-        ${settings.business_address ? settings.business_address.replace(/\n/g, '<br>') : ''}
+        ${escapeHtml(settings.business_email || '')}<br>
+        ${settings.business_address ? escapeMultiline(settings.business_address) : ''}
       </div>
     </div>
     <div class="party">
       <div class="party-label">Bill To</div>
-      <div class="party-name">${invoice.client.name}</div>
+      <div class="party-name">${escapeHtml(invoice.client.name)}</div>
       <div class="party-details">
-        ${invoice.client.company ? `${invoice.client.company}<br>` : ''}
-        ${invoice.client.email}<br>
-        ${invoice.client.address ? invoice.client.address.replace(/\n/g, '<br>') : ''}
+        ${invoice.client.company ? `${escapeHtml(invoice.client.company)}<br>` : ''}
+        ${escapeHtml(invoice.client.email)}<br>
+        ${invoice.client.address ? escapeMultiline(invoice.client.address) : ''}
       </div>
     </div>
   </div>
-  
+
   <table class="items-table">
     <thead>
       <tr>
@@ -346,7 +352,7 @@ export class PDFService {
     <tbody>
       ${invoice.items.map(item => `
         <tr>
-          <td class="item-description">${item.description}</td>
+          <td class="item-description">${escapeHtml(item.description)}</td>
           <td>${item.quantity}</td>
           <td>${formatCurrency(item.unit_price, invoice.currency)}</td>
           <td>${item.tax_rate ? `${item.tax_rate}%` : '-'}</td>
@@ -355,7 +361,7 @@ export class PDFService {
       `).join('')}
     </tbody>
   </table>
-  
+
   <div class="totals">
     <div class="totals-table">
       <div class="totals-row">
@@ -380,18 +386,18 @@ export class PDFService {
       </div>
     </div>
   </div>
-  
+
   ${invoice.notes ? `
     <div class="notes">
       <div class="notes-label">Notes</div>
-      <div class="notes-content">${invoice.notes.replace(/\n/g, '<br>')}</div>
+      <div class="notes-content">${escapeMultiline(invoice.notes)}</div>
     </div>
   ` : ''}
-  
+
   ${invoice.payment_terms ? `
     <div class="notes">
       <div class="notes-label">Payment Terms</div>
-      <div class="notes-content">${invoice.payment_terms.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</div>
+      <div class="notes-content">${escapeHtml(invoice.payment_terms.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))}</div>
     </div>
   ` : ''}
   

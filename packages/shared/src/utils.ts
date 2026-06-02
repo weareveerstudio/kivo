@@ -18,6 +18,23 @@ export function generateToken(length: number = 32): string {
 }
 
 /**
+ * Escape a string for safe interpolation into HTML. Use on every
+ * user-controlled value injected into an email/PDF/invoice template;
+ * skipping it is stored XSS on the API origin (Access cookie / session
+ * theft via the public invoice view) and HTML injection in client
+ * inboxes.
+ */
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Calculate due date based on payment terms
  */
 export function calculateDueDate(issueDate: Date, paymentTerms: PaymentTerms): Date {

@@ -13,19 +13,6 @@ import {
 
 export const emailSchema = z.string().email('Invalid email address');
 
-export const signUpSchema = z.object({
-  email: emailSchema,
-  name: z.string().min(1, 'Name is required').max(100),
-});
-
-export const signInSchema = z.object({
-  email: emailSchema,
-});
-
-export const verifyMagicLinkSchema = z.object({
-  token: z.string().min(1, 'Token is required'),
-});
-
 // ============ User Schemas ============
 
 export const userSchema = z.object({

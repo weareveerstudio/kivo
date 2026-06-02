@@ -3,9 +3,6 @@ import { createRouter, createRoute, createRootRoute, Outlet, redirect } from '@t
 // Pages
 import { LandingPage } from '@/pages/landing';
 import { DashboardPage } from '@/pages/dashboard';
-import { SignInPage } from '@/pages/auth/signin';
-import { SignUpPage } from '@/pages/auth/signup';
-import { VerifyPage } from '@/pages/auth/verify';
 import { ClientsListPage } from '@/pages/clients/list';
 import { ClientFormPage } from '@/pages/clients/form';
 import { InvoicesListPage } from '@/pages/invoices/list';
@@ -19,47 +16,6 @@ import { TermsPage } from '@/pages/terms';
 // Root route
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
-});
-
-// Auth routes (public)
-const authRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: 'auth',
-  component: () => <Outlet />,
-});
-
-const signInRoute = createRoute({
-  getParentRoute: () => authRoute,
-  path: 'signin',
-  beforeLoad: ({ context }) => {
-    const { auth } = context as { auth: { isAuthenticated: boolean } };
-    if (auth.isAuthenticated) {
-      throw redirect({
-        to: '/dashboard',
-      });
-    }
-  },
-  component: SignInPage,
-});
-
-const signUpRoute = createRoute({
-  getParentRoute: () => authRoute,
-  path: 'signup',
-  beforeLoad: ({ context }) => {
-    const { auth } = context as { auth: { isAuthenticated: boolean } };
-    if (auth.isAuthenticated) {
-      throw redirect({
-        to: '/dashboard',
-      });
-    }
-  },
-  component: SignUpPage,
-});
-
-const verifyRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: 'auth/verify',
-  component: VerifyPage,
 });
 
 // Landing page (public)
@@ -101,7 +57,7 @@ const protectedRoute = createRoute({
     const { auth } = context as { auth: { isAuthenticated: boolean } };
     if (!auth.isAuthenticated) {
       throw redirect({
-        to: '/auth/signin',
+        to: '/',
       });
     }
   },
@@ -183,8 +139,6 @@ const routeTree = rootRoute.addChildren([
   landingRoute,
   privacyRoute,
   termsRoute,
-  verifyRoute,
-  authRoute.addChildren([signInRoute, signUpRoute]),
   publicInvoiceRoute,
   protectedRoute.addChildren([
     dashboardRoute,

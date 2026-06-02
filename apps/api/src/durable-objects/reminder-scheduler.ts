@@ -1,4 +1,4 @@
-import { generateReminderIdempotencyKey, DEFAULT_REMINDER_DAYS } from '@kivo/shared';
+import { generateReminderIdempotencyKey, DEFAULT_REMINDER_DAYS, escapeHtml } from '@kivo/shared';
 import type { ReminderType } from '@kivo/shared';
 
 interface ReminderJob {
@@ -251,25 +251,18 @@ export class ReminderScheduler implements DurableObject {
 
       const publicUrl = `${this.env.FRONTEND_URL}/invoice/${publicToken.token}`;
 
-      // Send email via Resend
-      const fromEmail = this.env.FROM_EMAIL;
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.env.RESEND_API_KEY}`,
+      // Send email via Cloudflare Email Service binding
+      await this.env.SEND_EMAIL.send({
+        from: {
+          email: this.env.FROM_EMAIL,
+          ...(settings?.email_from_name ? { name: settings.email_from_name } : {}),
         },
-        body: JSON.stringify({
-          from: settings?.email_from_name
-            ? `${settings.email_from_name} <${fromEmail}>`
-            : fromEmail,
-          to: invoice.client_email,
-          subject: this.getReminderSubject(invoice.invoice_number, reminderType),
-          html: this.getReminderHTML(invoice, settings, publicUrl, reminderType),
-        }),
+        to: [{ email: invoice.client_email }],
+        subject: this.getReminderSubject(invoice.invoice_number, reminderType),
+        html: this.getReminderHTML(invoice, settings, publicUrl, reminderType),
       });
 
-      return response.ok;
+      return true;
     } catch (error) {
       console.error('Failed to send reminder:', error);
       return false;
@@ -288,7 +281,9 @@ export class ReminderScheduler implements DurableObject {
   }
 
   private getReminderHTML(invoice: any, settings: any, publicUrl: string, reminderType: ReminderType): string {
-    const businessName = settings?.business_name || 'Kivo';
+    const businessName = escapeHtml(settings?.business_name || 'Kivo');
+    const invoiceNumber = escapeHtml(invoice.invoice_number);
+    const currency = escapeHtml(invoice.currency);
     const isOverdue = reminderType === 'after_due';
 
     return `
@@ -298,8 +293,8 @@ export class ReminderScheduler implements DurableObject {
       <body style="font-family: -apple-system, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <h1 style="color: #1a1a1a;">${businessName}</h1>
         <div style="background: ${isOverdue ? '#fef2f2' : '#f9fafb'}; padding: 30px; border-radius: 8px;">
-          <h2>Invoice ${invoice.invoice_number}</h2>
-          <p>Amount: <strong>${invoice.currency} ${invoice.total}</strong></p>
+          <h2>Invoice ${invoiceNumber}</h2>
+          <p>Amount: <strong>${currency} ${invoice.total}</strong></p>
           <p>Due: ${new Date(invoice.due_date).toLocaleDateString()}</p>
           <a href="${publicUrl}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">View Invoice</a>
         </div>
