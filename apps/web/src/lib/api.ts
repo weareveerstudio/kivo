@@ -204,6 +204,18 @@ export const invoicesApi = {
     return handleResponse(response);
   },
 
+  markPaid: async (
+    id: string,
+    payload: { method?: string; notes?: string; paid_at?: string } = {}
+  ): Promise<Invoice> => {
+    const response = await fetch(`${API_BASE}/invoices/${id}/mark-paid`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(response);
+  },
+
   duplicate: async (id: string): Promise<Invoice> => {
     const response = await fetch(`${API_BASE}/invoices/${id}/duplicate`, {
       method: 'POST',

@@ -55,6 +55,18 @@ export function InvoiceDetailPage() {
     },
   });
 
+  const markPaidMutation = useMutation({
+    mutationFn: () => invoicesApi.markPaid(invoiceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices', invoiceId] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      toast({ title: 'Marked as paid' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+
   const duplicateMutation = useMutation({
     mutationFn: () => invoicesApi.duplicate(invoiceId),
     onSuccess: (data) => {
@@ -134,6 +146,7 @@ export function InvoiceDetailPage() {
 
   const canSend = invoice.status === 'draft';
   const canEdit = invoice.status === 'draft';
+  const canMarkPaid = ['sent', 'viewed', 'overdue'].includes(invoice.status);
 
   return (
     <AppLayout>
@@ -308,6 +321,24 @@ export function InvoiceDetailPage() {
                     <Send className="mr-2 h-4 w-4" />
                   )}
                   Send to Client
+                </Button>
+              )}
+              {canMarkPaid && (
+                <Button
+                  className="w-full justify-start"
+                  onClick={() => {
+                    if (window.confirm('Mark this invoice as paid? Use for bank transfers, Wise, or cash — Stripe payments flip automatically.')) {
+                      markPaidMutation.mutate();
+                    }
+                  }}
+                  disabled={markPaidMutation.isPending}
+                >
+                  {markPaidMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                  )}
+                  Mark as paid
                 </Button>
               )}
               <Button
