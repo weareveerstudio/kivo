@@ -37,16 +37,11 @@ webhooks.post('/stripe', async (c) => {
 
   const now = new Date().toISOString();
 
-  // Idempotency: short-circuit on duplicate deliveries.
-  const dedupe = await c.env.DB.prepare(
-    `INSERT OR IGNORE INTO processed_webhook_events (id, source, created_at)
-     VALUES (?, 'stripe', ?)`
-  ).bind(event.id, now).run();
-
-  if (dedupe.meta.changes === 0) {
-    logger.info('Duplicate webhook event, skipping', { id: event.id });
-    return c.json({ received: true });
-  }
+  // Idempotency: the paid-state transition is guarded by a conditional
+  // UPDATE further down (WHERE status NOT IN ('paid','void')) and the
+  // receipt email only fires when that UPDATE actually changes a row.
+  // That's enough for a 2-person studio; duplicate Stripe deliveries
+  // become no-ops without needing a dedupe table.
 
   switch (event.type) {
     case 'checkout.session.completed': {
