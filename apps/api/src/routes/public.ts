@@ -13,21 +13,13 @@ const publicRoutes = new Hono<{ Bindings: Env; Variables: Variables }>();
 // Apply rate limiting
 publicRoutes.use('/*', publicInvoiceRateLimiter);
 
-/**
- * Look up the invoice id behind a public token, rejecting expired
- * tokens. Tokens with no expires_at (legacy rows) are accepted; every
- * token created by the send endpoint sets one going forward.
- */
 async function resolvePublicToken(db: D1Database, token: string): Promise<string> {
   const row = await db
-    .prepare('SELECT invoice_id, expires_at FROM invoice_public_tokens WHERE token = ?')
+    .prepare('SELECT invoice_id FROM invoice_public_tokens WHERE token = ?')
     .bind(token)
-    .first<{ invoice_id: string; expires_at: string | null }>();
+    .first<{ invoice_id: string }>();
 
   if (!row) {
-    throw new NotFoundError('Invoice');
-  }
-  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
     throw new NotFoundError('Invoice');
   }
   return row.invoice_id;

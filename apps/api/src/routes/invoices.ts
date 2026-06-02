@@ -466,14 +466,10 @@ invoices.post('/:id/send', async (c) => {
 
   if (!publicToken) {
     const token = generateToken(32);
-    // Public invoice links are bearer URLs to client PII; cap them at
-    // 90 days so leaked / forwarded / browser-history copies stop
-    // working eventually.
-    const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
     await c.env.DB.prepare(
-      `INSERT INTO invoice_public_tokens (id, invoice_id, token, expires_at, created_at)
-       VALUES (?, ?, ?, ?, ?)`
-    ).bind(generateUUID(), invoiceId, token, expiresAt, now).run();
+      `INSERT INTO invoice_public_tokens (id, invoice_id, token, created_at)
+       VALUES (?, ?, ?, ?)`
+    ).bind(generateUUID(), invoiceId, token, now).run();
     publicToken = { token };
   }
 
